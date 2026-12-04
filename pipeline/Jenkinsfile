@@ -1,0 +1,32 @@
+// Builds the PaperScanner APKs. Run it by hand from the local Jenkins (see pipeline/README.md).
+pipeline {
+  agent any
+  options {
+    skipDefaultCheckout()
+    disableConcurrentBuilds()
+    timestamps()
+    timeout(time: 30, unit: 'MINUTES')
+    buildDiscarder(logRotator(numToKeepStr: '30'))
+  }
+  stages {
+    stage('Checkout') {
+      steps {
+        deleteDir()   // a clean folder every time: nothing left over from an earlier build gets used
+        checkout scm
+      }
+    }
+    stage('Install') { steps { bat 'call flutter pub get' } }
+    stage('Analyze') { steps { bat 'call flutter analyze' } }
+    stage('Test') { steps { bat 'call flutter test' } }
+    stage('Build') {
+      steps {
+        bat 'call flutter build apk --release --split-per-abi'
+        bat 'copy build\\app\\outputs\\flutter-apk\\app-arm64-v8a-release.apk build\\app\\outputs\\flutter-apk\\paperscanner.apk'
+        bat 'copy build\\app\\outputs\\flutter-apk\\app-armeabi-v7a-release.apk build\\app\\outputs\\flutter-apk\\paperscanner-armv7.apk'
+      }
+    }
+  }
+  post {
+    success { archiveArtifacts artifacts: 'build/app/outputs/flutter-apk/paperscanner*.apk', fingerprint: true }
+  }
+}
