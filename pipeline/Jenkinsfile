@@ -1,4 +1,4 @@
-// Builds the PaperScanner APKs. Run it by hand from the local Jenkins (see pipeline/README.md).
+// Builds and releases the PaperScanner APKs. Run it by hand from the local Jenkins (see pipeline/README.md).
 pipeline {
   agent any
   options {
@@ -15,6 +15,7 @@ pipeline {
         checkout scm
       }
     }
+    stage('Version') { steps { bat 'pwsh -NoProfile -File pipeline/release.ps1 -Check' } }
     stage('Install') { steps { bat 'call flutter pub get' } }
     stage('Analyze') { steps { bat 'call flutter analyze' } }
     stage('Test') { steps { bat 'call flutter test' } }
@@ -25,6 +26,7 @@ pipeline {
         bat 'copy build\\app\\outputs\\flutter-apk\\app-armeabi-v7a-release.apk build\\app\\outputs\\flutter-apk\\paperscanner-armv7.apk'
       }
     }
+    stage('Release') { steps { bat 'pwsh -NoProfile -File pipeline/release.ps1' } }
   }
   post {
     success { archiveArtifacts artifacts: 'build/app/outputs/flutter-apk/paperscanner*.apk', fingerprint: true }
